@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visionary Order System</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f5f5;margin:20px}
+.card{background:#fff;padding:15px;border-radius:8px;margin-bottom:15px}
+input,textarea{width:100%;padding:8px;margin:4px 0;box-sizing:border-box}
+button{padding:8px 12px;margin:3px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid #ddd;padding:8px;vertical-align:top}
+th{background:#eee}
+.center{text-align:center}
+.total{font-weight:bold}
+</style>
+</head>
+<body>
+
+<h1>Visionary Order System</h1>
+
+<div class="card">
+<h3>Data Pemesan</h3>
+<input type="date" id="tanggal">
+<input type="text" id="nama" placeholder="Nama Pemesan">
+<input type="text" id="kontak" placeholder="Kontak">
+<textarea id="alamat" placeholder="Alamat"></textarea>
+
+<h3>Item Pesanan</h3>
+<div id="items"></div>
+<button type="button" onclick="tambahItem()">+ Tambah Item</button>
+
+<h3>Total</h3>
+<input type="text" id="total" readonly>
+
+<br><br>
+<button onclick="simpanOrder()">Simpan Order</button>
+</div>
+
+<div class="card">
+<h3>Daftar Order</h3>
+<table>
+<thead>
+<tr>
+<th>No Order</th>
+<th>Tanggal</th>
+<th>Pemesan</th>
+<th>Kontak</th>
+<th>Pesanan</th>
+<th>Total</th>
+<th>Diproses</th>
+<th>Dikirim</th>
+<th>Dibayar</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="ordersTable"></tbody>
+</table>
+</div>
+
+<script>
+let orders = JSON.parse(localStorage.getItem("visionary_orders_v2")||"[]");
+
+function tambahItem(){
+ let div=document.createElement("div");
+ div.className="itemRow";
+ div.innerHTML=`
+ <input class="namaItem" placeholder="Nama Item">
+ <input class="qtyItem" type="number" min="1" value="1" placeholder="Qty" oninput="hitungTotal()">
+ <input class="hargaItem" type="number" min="0" value="0" placeholder="Harga" oninput="hitungTotal()">
+ <hr>`;
+ document.getElementById("items").appendChild(div);
+}
+
+function hitungTotal(){
+ let total=0;
+ document.querySelectorAll(".itemRow").forEach(row=>{
+   let qty=parseFloat(row.querySelector(".qtyItem").value)||0;
+   let harga=parseFloat(row.querySelector(".hargaItem").value)||0;
+   total += qty*harga;
+ });
+ document.getElementById("total").value="Rp "+total.toLocaleString("id-ID");
+ return total;
+}
+
+function simpanOrder(){
+ let itemList=[];
+ document.querySelectorAll(".itemRow").forEach(row=>{
+   itemList.push({
+     nama:row.querySelector(".namaItem").value,
+     qty:row.querySelector(".qtyItem").value,
+     harga:row.querySelector(".hargaItem").value
+   });
+ });
+
+ let noOrder="VO-"+String(Date.now()).slice(-6);
+
+ orders.push({
+   noOrder:noOrder,
+   tanggal:document.getElementById("tanggal").value,
+   nama:document.getElementById("nama").value,
+   kontak:document.getElementById("kontak").value,
+   alamat:document.getElementById("alamat").value,
+   items:itemList,
+   total:hitungTotal(),
+   diproses:false,
+   dikirim:false,
+   dibayar:false
+ });
+
+ localStorage.setItem("visionary_orders_v2",JSON.stringify(orders));
+ location.reload();
+}
+
+function toggle(i,f){
+ orders[i][f]=!orders[i][f];
+ localStorage.setItem("visionary_orders_v2",JSON.stringify(orders));
+ render();
+}
+
+function hapus(i){
+ if(confirm("Hapus order?")){
+   orders.splice(i,1);
+   localStorage.setItem("visionary_orders_v2",JSON.stringify(orders));
+   render();
+ }
+}
+
+function render(){
+ let html="";
+ orders.forEach((o,i)=>{
+   let detail=o.items.map(x=>`${x.qty}x ${x.nama} (Rp ${Number(x.harga).toLocaleString('id-ID')})`).join("<br>");
+   html+=`
+   <tr>
+   <td>${o.noOrder}</td>
+   <td>${o.tanggal}</td>
+   <td>${o.nama}</td>
+   <td>${o.kontak}</td>
+   <td>${detail}</td>
+   <td class="total">Rp ${Number(o.total).toLocaleString('id-ID')}</td>
+   <td class="center"><input type="checkbox" ${o.diproses?'checked':''} onchange="toggle(${i},'diproses')"></td>
+   <td class="center"><input type="checkbox" ${o.dikirim?'checked':''} onchange="toggle(${i},'dikirim')"></td>
+   <td class="center"><input type="checkbox" ${o.dibayar?'checked':''} onchange="toggle(${i},'dibayar')"></td>
+   <td><button onclick="hapus(${i})">Hapus</button></td>
+   </tr>`;
+ });
+ document.getElementById("ordersTable").innerHTML=html;
+}
+
+tambahItem();
+render();
+</script>
+
+</body>
+</html>
